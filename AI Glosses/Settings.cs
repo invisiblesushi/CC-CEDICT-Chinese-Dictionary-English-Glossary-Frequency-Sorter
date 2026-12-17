@@ -23,6 +23,22 @@ public sealed class OllamaSettings
     /// <summary>Words per request.</summary>
     public int BatchSize { get; set; } = 20;
     public int TimeoutMinutes { get; set; } = 10;
+
+    /// <summary>
+    /// Ollama only: start "ollama serve" with [ServerEnvironment] (stopping an Ollama already running
+    /// without it, e.g. the tray app), and restart it when it stops answering.
+    /// </summary>
+    public bool ManageServer { get; set; } = true;
+    /// <summary>The ollama program; "ollama" if it's on the PATH.</summary>
+    public string OllamaPath { get; set; } = "ollama";
+    /// <summary>Settings for the Ollama server; the defaults make it use an AMD integrated GPU.</summary>
+    public Dictionary<string, string> ServerEnvironment { get; set; } = new()
+    {
+        ["OLLAMA_VULKAN"] = "1",
+        ["OLLAMA_IGPU_ENABLE"] = "1",
+    };
+    /// <summary>How many times in a row to restart Ollama for one batch before giving up.</summary>
+    public int MaxRestarts { get; set; } = 3;
 }
 
 public sealed class WordSettings

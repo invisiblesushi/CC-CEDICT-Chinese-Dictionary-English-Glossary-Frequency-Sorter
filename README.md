@@ -184,6 +184,8 @@ Tatoeba sentences are under [CC BY 2.0 FR](https://creativecommons.org/licenses/
 
 `AI Glosses` asks a local model ([Ollama](https://ollama.com), default `qwen2.5:7b`) to **choose**, for the most common words, which CC-CEDICT meaning a learner needs and a 1–3 word short form (spec sections 8 and 13.2). It never writes new meanings: answers that pick a meaning number that doesn't exist, use more than 3 words, contain Chinese or dictionary notes ("variant", "see", "CL:") are rejected and logged.
 
+With Ollama, the program starts the server itself (`ollama serve`) with the settings in `Ollama:ServerEnvironment` (by default `OLLAMA_VULKAN=1` and `OLLAMA_IGPU_ENABLE=1`, so an AMD integrated GPU is used). An Ollama already running (the tray app) is stopped first, because it would be on the CPU without those settings. When a batch times out or the server stops, Ollama is restarted and the batch asked again (up to `MaxRestarts` times). After the first answer it says whether the model runs on the GPU. Ollama's output goes to `data/ai/ollama.log`; set `ManageServer` to `false` to run Ollama yourself.
+
 1. Install Ollama and run `ollama pull qwen2.5:7b`.
 2. Run the sorter once (the step reads `data/output/cedict.sqlite` and `data/input/frequency/essay.txt`).
 3. Pilot, the 300 most common words:

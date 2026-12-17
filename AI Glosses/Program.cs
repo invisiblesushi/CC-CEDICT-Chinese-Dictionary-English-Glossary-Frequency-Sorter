@@ -53,22 +53,56 @@ if (!reviewOnly)
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); Console.WriteLine("Stopping after this batch…"); };
 
+    // Ollama started by this program, with the GPU settings; restarted when it stops answering.
+    var manage = ollama.ManageServer && ollama.Provider.Equals("ollama", StringComparison.OrdinalIgnoreCase);
+    using var server = manage
+        ? new OllamaServer(ollama, Path.Combine(Path.GetDirectoryName(RepositoryPaths.Resolve(paths.Cache))!, "ollama.log"))
+        : null;
+    if (server is not null && !await server.StartAsync(cancel.Token))
+    {
+        Console.Error.WriteLine($"Couldn't start Ollama ({ollama.OllamaPath} serve). Is it installed? Set Ollama:OllamaPath " +
+                                "in appsettings.json if it isn't on the PATH, or ManageServer to false to start it yourself.");
+        return 1;
+    }
+    var gpuChecked = false;
+
     int done = 0, failed = 0;
     var started = DateTime.UtcNow;
     foreach (var batch in todo.Chunk(Math.Max(1, ollama.BatchSize)))
     {
         if (cancel.IsCancellationRequested) break;
-        string reply;
-        try
+        string? reply = null;
+        for (var attempt = 0; reply is null; attempt++)
         {
-            reply = await client.AskAsync(batch, cancel.Token);
+            try
+            {
+                reply = await client.AskAsync(batch, cancel.Token);
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+            {
+                if (cancel.IsCancellationRequested) break;
+                if (server is not null && attempt < ollama.MaxRestarts)
+                {
+                    Console.WriteLine($"  Ollama didn't answer ({e.Message}); restarting it ({attempt + 1} of {ollama.MaxRestarts}).");
+                    if (await server.RestartAsync(cancel.Token)) continue;
+                }
+                Console.Error.WriteLine($"The model server at {ollama.Url} did not answer ({e.Message}). Is it running with {ollama.Model} " +
+                                        "downloaded? (Ollama: ollama serve, ollama pull. Lemonade: lemonade status, lemonade pull.)");
+                return 1;
+            }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        if (reply is null) break;
+        if (server is not null && !gpuChecked)
         {
-            if (cancel.IsCancellationRequested) break;
-            Console.Error.WriteLine($"The model server at {ollama.Url} did not answer ({e.Message}). Is it running with {ollama.Model} " +
-                                    "downloaded? (Ollama: ollama serve, ollama pull. Lemonade: lemonade status, lemonade pull.)");
-            return 1;
+            // After the first answer the model is loaded: say where it runs.
+            gpuChecked = true;
+            var onGpu = await server.ModelOnGpuAsync();
+            Console.WriteLine(onGpu switch
+            {
+                true => "  The model runs on the GPU.",
+                false => "  Warning: the model runs on the CPU only (slow). Check ServerEnvironment and data/ai/ollama.log.",
+                null => "  (Couldn't tell whether the model runs on the GPU.)",
+            });
         }
         var (good, bad) = AnswerChecker.Check(batch, reply);
         cache.Save(good, bad, ollama.Model);
