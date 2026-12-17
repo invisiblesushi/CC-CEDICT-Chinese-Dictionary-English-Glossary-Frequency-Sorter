@@ -36,25 +36,29 @@ public static partial class PinyinToneConverter
         if (tone is < 1 or > 5)
             return syllable + tone;
 
+        // Work on the lowercase form, then give the syllable its capital back (Chong2 -> Chóng):
+        // CC-CEDICT capitalises names, and the kind of a word (place, surname) depends on it.
+        var capital = char.IsUpper(syllable[0]);
         var normalized = NormalizeSyllable(syllable);
         var vowelIndex = GetToneMarkVowelIndex(normalized);
-        if (vowelIndex < 0)
-            return syllable;
+        if (vowelIndex >= 0 && tone != 5)
+        {
+            var vowelChar = normalized[vowelIndex];
+            if (vowelChar == 'v')
+                vowelChar = 'ü';
 
-        if (tone == 5)
-            return normalized;
+            var markedVowel = GetMarkedVowel(vowelChar, tone);
+            if (markedVowel is not null)
+            {
+                var marked = new StringBuilder(normalized);
+                marked[vowelIndex] = markedVowel.Value;
+                normalized = marked.ToString();
+            }
+        }
 
-        var vowelChar = normalized[vowelIndex];
-        if (vowelChar == 'v')
-            vowelChar = 'ü';
-
-        var markedVowel = GetMarkedVowel(vowelChar, tone);
-        if (markedVowel is null)
-            return normalized;
-
-        var result = new StringBuilder(normalized);
-        result[vowelIndex] = markedVowel.Value;
-        return result.ToString();
+        return capital && normalized.Length > 0
+            ? char.ToUpperInvariant(normalized[0]) + normalized[1..]
+            : normalized;
     }
 
     private static string NormalizeSyllable(string syllable)
@@ -85,9 +89,10 @@ public static partial class PinyinToneConverter
         if (lower.Contains("ui", StringComparison.Ordinal))
             return lower.IndexOf('i');
 
+        // Otherwise the last vowel: guo -> guó, zhong -> zhōng, xiong -> xióng.
         for (var i = lower.Length - 1; i >= 0; i--)
         {
-            if (lower[i] is 'i' or 'u' or 'ü' or 'v')
+            if (lower[i] is 'i' or 'o' or 'u' or 'ü' or 'v')
                 return i;
         }
 

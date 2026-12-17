@@ -4,11 +4,12 @@ A .NET console tool that builds a SQLite dictionary from [CC-CEDICT](https://www
 
 ## What this tool does
 
-1. Parse CC-CEDICT lines (numbered pinyin → diacritic tone marks)  
+1. Parse CC-CEDICT lines (numbered pinyin → diacritic tone marks, names keep their capital)  
 2. Merge CC-CEDICT lines only when **both** simplified and traditional match  
-3. **Canonical simplified:** if multiple rows share the same simplified (e.g. 玩/玩 and 玩/翫), keep `simplified` only on the best-scoring row; others get `simplified = ""` (empty string) so simplified-only keyboard lookup hits one headword  
-4. Sort English glosses by heuristic score (common words and short glosses first; metadata/classifier/surname glosses last)  
-5. Write SQLite with indexes  
+3. Proper nouns: clean references, mark places and surnames, resolve `see …` (see below)  
+4. **Canonical simplified:** if multiple rows share the same simplified (e.g. 玩/玩 and 玩/翫), keep `simplified` only on the best-scoring row; others get `simplified = ""` (empty string) so simplified-only keyboard lookup hits one headword  
+5. Sort English glosses by heuristic score (common words and short glosses first; metadata/classifier/surname glosses last)  
+6. Write SQLite with indexes  
 
 ## Requirements
 
@@ -37,6 +38,7 @@ Edit `Chinese Dictionary English glossary frequency sorter/appsettings.json`:
 |---------|---------|-------------|
 | `CedictInput` | `data/input/cedict_ts.u8` | Path to CC-CEDICT `.u8` file |
 | `SqliteOutput` | `data/output/dictionary.db` | Output SQLite path |
+| `FrequencyInput` | `data/input/frequency/essay.txt` | Optional word frequency list for choosing main rows (see above) |
 
 Paths are relative to the repository root (folder containing the `.sln` file).
 
@@ -48,8 +50,9 @@ Table `entries`:
 |--------|-------------|
 | `simplified` | Simplified Chinese lookup key; empty string when this row is a secondary traditional form for the same simplified (see canonical simplified step) |
 | `traditional` | Traditional Chinese (lookup key; use when `simplified` is empty) |
-| `pinyin` | Tone-marked pinyin (converted from CC-CEDICT numbered form, e.g. `ni3 hao3` → `nǐ hǎo`; multiple readings joined with `\|`) |
+| `pinyin` | Tone-marked pinyin (converted from CC-CEDICT numbered form, e.g. `ni3 hao3` → `nǐ hǎo`, `Zhong1 guo2` → `Zhōng guó`; names keep their capital letter; multiple readings joined with `\|`) |
 | `definitionsInEnglish` | Glosses joined with `\|` (any `;` in source text is normalized to `\|`), sorted by score (highest first) |
+| `kind` | `common`, `surname`, `place` or `name` (see Proper nouns below) |
 
 Indexes: unique `(simplified, traditional)` when `simplified` is not empty; lookups on `simplified` and `traditional`. Multiple secondary rows may use `simplified = ''` with the same `traditional` (they are excluded from the unique index).
 
@@ -61,6 +64,21 @@ Indexes: unique `(simplified, traditional)` when `simplified` is not empty; look
 | *(empty)* | 翫 | Secondary form; lookup by `traditional` only |
 
 Keyboard query `WHERE simplified = '玩'` returns one primary entry. Query `WHERE traditional = '翫'` still finds the variant row.
+
+## Proper nouns: places and `see …` references
+
+CC-CEDICT gives many places only a cross-reference: 深圳 is just `see 深圳市[Shen1 zhen4 Shi4]`. The sorter now (code in `ProperNouns/`, spec sections 5.4, 6.2, 6.3):
+
+1. **Cleans references** in every gloss: `廣東省|广东省[Guang3 dong1 Sheng3]` → `广东省`, `CL:個|个[ge4]` → `CL:个`. This also removes the `|` inside references that clashed with the `|` separator.
+2. **Sets `kind`:** a word whose readings all have a capital letter in CC-CEDICT is a name: `surname` if a gloss starts with "surname", `place` if a gloss mentions a city, province, county, capital, Taiwan… (or the word ends in 国), else `name`. Everything else is `common`.
+3. **Puts a place's English name first:** 北京 → `Beijing` | `municipality, capital of the People's Republic of China` (no "(short name 京)", no Chinese repeating the English name). Places keep this order; other words are still sorted by score.
+4. **Follows `see X`:** the reference is replaced by X's meanings (one hop). 深圳 → `Shenzhen` | `sub-provincial city in Guangdong Province`. With several targets, provinces and cities come before districts and counties: 新北 → `New Taipei City` first. References that can't be found stay, cleaned (`see 某某`).
+5. **Learns more places:** countries and cities with a bare English name (挪威 "Norway", 纽约 "New York") become places when other place glosses name them ("Oslo, capital of Norway", "Albany, New York"); "Chicago, USA" splits into `Chicago` | `USA`.
+6. **Surnames** (list in `Sorting/Data/Surnames.cs`, spec 6.1): 陈, 李, 王, 林… start with "surname Chen" (`kind = surname`); everyday words that are also surnames keep their everyday meaning first and the surname second (黄 → `yellow`, `surname Huang`).
+
+### Main row per simplified form
+
+When several rows share a simplified form, the main row is the one people use most: 了 → 了 (the particle, not 瞭), 发 → 發 (not 髮), 后 → 後, 里 → 裡, 须 → 須. Usage comes from an optional frequency list, `FrequencyInput` in `appsettings.json` (default `data/input/frequency/essay.txt`: [rime-essay](https://github.com/rime/rime-essay)'s `essay.txt`, word + tab + weight, LGPL-3.0, only read at build time). A variant row's usage counts for the row it points to (裏 → 裡). Without the list, the number of CC-CEDICT words using each form is used instead.
 
 ## Gloss ranking (heuristic scores)
 
@@ -95,6 +113,47 @@ When heuristics are wrong for a headword, add entries to [`CharacterGlossOrderRu
 - `PriorityGlosses` — case-insensitive exact or `"{key} "` prefix match
 
 Semicolon normalization (`;` → `|`) runs when glosses are joined for SQLite.
+
+## Example sentences (second project)
+
+`Example Sentences` builds `data/output/examples.db`: up to 3 short example sentences, in Chinese (Simplified and Traditional, Taiwan forms) with English, for each word in the dictionary. Sentences come from [Tatoeba](https://tatoeba.org).
+
+1. Run the sorter first (the builder reads `data/output/cedict.sqlite` to split sentences into words).
+2. Download these files from <https://downloads.tatoeba.org/exports/> into `data/input/tatoeba/` (keep them compressed):
+   - `per_language/cmn/cmn_sentences_detailed.tsv.bz2`
+   - `per_language/cmn/cmn-eng_links.tsv.bz2`
+   - `per_language/cmn/cmn_tags.tsv.bz2`
+   - `per_language/eng/eng_sentences_detailed.tsv.bz2`
+   - `user_languages.tar.bz2`
+3. Run:
+
+```bash
+dotnet run --project "Example Sentences"
+```
+
+What it keeps (settings in `Example Sentences/appsettings.json`, section `Selection`):
+
+- Only sentences with an English translation, 3 to 25 Chinese characters long.
+- No sentences with Tatoeba's stock names (汤姆, 玛丽 / Tom, Mary), with tags asking for a check or fix, or with Latin letters. Latin letters are allowed inside a dictionary word (卡拉OK, AA制) and for the slang in `AllowedLatinWords` (APP, SB, WC, OK, …).
+- The same sentence only once.
+
+How sentences are ranked for a word: about 10 characters long is best, common words beat rare ones (word counts over all kept sentences), and sentences by native speakers (Tatoeba profile) get a bonus. The English shown is by a native English speaker where possible.
+
+Both scripts come from the author's text with [OpenCC](https://github.com/BYVoid/OpenCC)'s dictionaries (in `Example Sentences/OpenCC`, Apache-2.0).
+
+### `examples.db`
+
+| Table | Columns |
+|-------|---------|
+| `sentences` | `id` (Tatoeba id), `simplified`, `traditional`, `english`, `chinese_author`, `english_id`, `english_author` |
+| `word_examples` | `word` (Simplified or Traditional form), `rank` (0 = best), `sentence` |
+| `info` | licence, source and download date |
+
+Look up a word: `SELECT s.* FROM word_examples w JOIN sentences s ON s.id = w.sentence WHERE w.word = ? ORDER BY w.rank`.
+
+### Tatoeba licence
+
+Tatoeba sentences are under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/): commercial use is fine and there is no share-alike, but **each sentence's author must be credited**. Show e.g. "Tatoeba #12345 · author" with a sentence (link: `https://tatoeba.org/sentences/show/<id>`), and credit Tatoeba in the app. `examples.db` is separate from the CC-CEDICT database because their licences differ. Tatoeba audio and transcriptions are not used.
 
 ## License
 

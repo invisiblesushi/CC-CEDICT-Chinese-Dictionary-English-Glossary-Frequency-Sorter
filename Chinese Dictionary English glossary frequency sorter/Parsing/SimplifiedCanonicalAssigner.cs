@@ -12,23 +12,38 @@ public static class SimplifiedCanonicalAssigner
 {
     public const string EmptySimplified = "";
 
-    public static List<CedictEntry> Assign(IEnumerable<CedictEntry> entries)
+    public static List<CedictEntry> Assign(IEnumerable<CedictEntry> entries, UsageFrequency? usage = null)
     {
         return entries
             .GroupBy(entry => entry.Simplified)
-            .SelectMany(AssignGroup)
+            .SelectMany(group => AssignGroup(group, usage))
             .ToList();
     }
 
-    private static IEnumerable<CedictEntry> AssignGroup(IGrouping<string, CedictEntry> group)
+    /// <summary>
+    /// The main row is the one people use most (了 → particle 了, 发 → 發, 后 → 後): variant-only rows lose,
+    /// then usage of the Traditional form decides, with a variant's usage counted for its target (裏 → 裡).
+    /// Gloss scores only break ties.
+    /// </summary>
+    private static IEnumerable<CedictEntry> AssignGroup(IGrouping<string, CedictEntry> group, UsageFrequency? usage)
     {
         var rows = group.ToList();
         if (rows.Count == 1)
             return rows;
 
+        var usageOf = rows.ToDictionary(row => row, row => usage?.Of(row.Traditional) ?? 0);
+        foreach (var variant in rows.Where(UsageFrequency.IsVariantOnly))
+        {
+            var target = rows.FirstOrDefault(r => r.Traditional == usage?.VariantTarget(variant));
+            if (target is not null)
+                usageOf[target] += usageOf[variant];
+        }
+
         var winner = rows
             .Select(entry => new { Entry = entry, Quality = ScoreEntry(entry) })
-            .OrderByDescending(item => item.Quality.TopGlossScore)
+            .OrderBy(item => UsageFrequency.IsVariantOnly(item.Entry))
+            .ThenByDescending(item => usageOf[item.Entry])
+            .ThenByDescending(item => item.Quality.TopGlossScore)
             .ThenByDescending(item => item.Quality.HasCanonicalTraditionalForm)
             .ThenByDescending(item => item.Quality.StrongGlossCount)
             .ThenByDescending(item => item.Quality.DefinitionCount)
@@ -44,7 +59,9 @@ public static class SimplifiedCanonicalAssigner
             Simplified = EmptySimplified,
             Traditional = entry.Traditional,
             Pinyin = entry.Pinyin,
-            Definitions = entry.Definitions
+            PinyinNumbered = entry.PinyinNumbered,
+            Definitions = entry.Definitions,
+            Kind = entry.Kind
         };
 
     private static EntryQuality ScoreEntry(CedictEntry entry)

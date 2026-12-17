@@ -34,11 +34,18 @@ public static class CedictEntryMerger
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        var numberedReadings = entries
+            .Select(entry => entry.PinyinNumbered)
+            .Where(pinyin => !string.IsNullOrWhiteSpace(pinyin))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
         return new CedictEntry
         {
             Simplified = first.Simplified,
             Traditional = first.Traditional,
             Pinyin = string.Join('|', pinyinReadings),
+            PinyinNumbered = string.Join('|', numberedReadings),
             Definitions = definitions
         };
     }

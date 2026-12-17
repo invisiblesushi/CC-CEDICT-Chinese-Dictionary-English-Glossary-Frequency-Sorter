@@ -11,8 +11,14 @@ public static class DefinitionSorter
     public static IReadOnlyList<string> Sort(IReadOnlyList<string> definitions) =>
         Rank(definitions).Select(ranked => ranked.Gloss).ToList();
 
+    /// <summary>
+    /// Places keep their order (English name first, then the description, as <c>PlaceNameFormatter</c> puts
+    /// them); everything else is sorted by score.
+    /// </summary>
     public static string JoinSorted(CedictEntry entry) =>
-        JoinSorted(CharacterGlossOrderRuleRegistry.Sort(entry));
+        JoinSorted(entry.Kind == WordKind.Place
+            ? entry.Definitions
+            : ProperNouns.SurnameOrder.Order(entry, CharacterGlossOrderRuleRegistry.Sort(entry)));
 
     public static string JoinSorted(IReadOnlyList<string> definitions) =>
         string.Join('|', definitions).Replace(';', '|');

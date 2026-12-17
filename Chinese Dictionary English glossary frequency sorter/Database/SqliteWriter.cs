@@ -28,15 +28,16 @@ public static class SqliteWriter
         using var insertCommand = connection.CreateCommand();
         insertCommand.CommandText = """
             INSERT INTO entries 
-                (simplified, traditional, pinyin, definitionsInEnglish)
+                (simplified, traditional, pinyin, definitionsInEnglish, kind)
             VALUES 
-                ($simplified, $traditional, $pinyin, $definitionsInEnglish);
+                ($simplified, $traditional, $pinyin, $definitionsInEnglish, $kind);
             """;
         
         insertCommand.Parameters.Add("$simplified", SqliteType.Text);
         insertCommand.Parameters.Add("$traditional", SqliteType.Text);
         insertCommand.Parameters.Add("$pinyin", SqliteType.Text);
         insertCommand.Parameters.Add("$definitionsInEnglish", SqliteType.Text);
+        insertCommand.Parameters.Add("$kind", SqliteType.Text);
         
         foreach (var entry in entries)
         {
@@ -44,6 +45,7 @@ public static class SqliteWriter
             insertCommand.Parameters["$traditional"].Value = entry.Traditional;
             insertCommand.Parameters["$pinyin"].Value = entry.Pinyin;
             insertCommand.Parameters["$definitionsInEnglish"].Value = DefinitionSorter.JoinSorted(entry);
+            insertCommand.Parameters["$kind"].Value = entry.Kind;
             insertCommand.ExecuteNonQuery();
         }
 

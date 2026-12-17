@@ -15,5 +15,6 @@ internal static class CharacterGlossOrderRules
         new(Simplified: "了", Traditional: null, PriorityGlosses: ["to finish"]),
         new(Simplified: "水平", Traditional: null, PriorityGlosses: ["level"]),
         new(Simplified: "玩", Traditional: null, PriorityGlosses: ["play"]),
+        new(Simplified: "帅", Traditional: null, PriorityGlosses: ["handsome"]),
     ];
 }
