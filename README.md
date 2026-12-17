@@ -7,7 +7,7 @@ A .NET console tool that builds a SQLite dictionary from [CC-CEDICT](https://www
 | Project | What it makes | Needs |
 |---------|---------------|-------|
 | `Chinese Dictionary English glossary frequency sorter` (main) | `data/output/cedict.sqlite`: the dictionary | CC-CEDICT; optional rime-essay frequencies and AI answers |
-| `Example Sentences` | `data/output/examples.db`: up to 3 example sentences per word, from Tatoeba | the main project's output + Tatoeba downloads ([details](#example-sentences-second-project)) |
+| `Example Sentences` | `data/output/examples.db`: up to 3 example sentences per word, from Tatoeba; also `word_pairs.tsv` (next-word counts) | the main project's output + Tatoeba downloads ([details](#example-sentences-second-project)) |
 | `Chinese Text` (library) | Shared Chinese text tools: jieba-style word splitting | used by `Example Sentences` |
 | `AI Glosses` | `data/ai/ai_glosses.sqlite`: a local AI's choice of the best meaning and a short form per common word, merged by the main project | the main project's output + Ollama or another local model server ([details](#ai-chosen-meanings-third-project)) |
 
@@ -161,6 +161,10 @@ How sentences are ranked for a word: about 10 characters long is best, common wo
 How sentences are split into words: jieba's method (the `Chinese Text` project) picks the split whose words are most common together, so 研究生命 is 研究 + 生命 and 我们在地上 is 在 + 地上. Dictionary words jieba doesn't know (好用) get their count from rime-essay. Then neighbouring pieces that together form a dictionary word are joined back (美国 + 人 → 美国人), and proverbs written with a comma (种瓜得瓜，种豆得豆) stay whole. Without jieba's word list, the fewest-pieces splitter is used.
 
 Both scripts come from the author's text with [OpenCC](https://github.com/BYVoid/OpenCC)'s dictionaries (in `Example Sentences/OpenCC`, Apache-2.0).
+
+### `word_pairs.tsv` (next-word counts)
+
+The same run also writes `data/output/word_pairs.tsv`: how often each word follows another in Tatoeba's Chinese sentences (`我们	在	203`), for BananaBoard's next-word suggestions. It uses every Chinese sentence (also those without English) except the excluded names and tags, split with the same splitter; punctuation, numbers and Latin letters break the chain, and pairs seen only once are left out. Set `Paths:WordPairs` to empty to skip it.
 
 ### `examples.db`
 

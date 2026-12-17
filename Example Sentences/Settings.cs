@@ -15,6 +15,9 @@ public sealed class PathSettings
 
     /// <summary>Word counts (rime-essay) for dictionary words jieba doesn't know, like 好用.</summary>
     public string WordCounts { get; set; } = string.Empty;
+
+    /// <summary>Where to write the next-word counts (word, next word, count) for the keyboard; empty: don't.</summary>
+    public string WordPairs { get; set; } = string.Empty;
 }
 
 public sealed class SelectionSettings

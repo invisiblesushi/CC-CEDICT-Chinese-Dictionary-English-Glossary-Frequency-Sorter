@@ -84,4 +84,18 @@ Console.WriteLine($"Chinese sentences: {chinese.Count}, with English: {chinese.K
 foreach (var (reason, count) in selector.Rejected.OrderByDescending(p => p.Value))
     Console.WriteLine($"  left out, {reason}: {count}");
 Console.WriteLine($"Kept {examples.Count} sentences; wrote {sentenceCount} example sentences for {wordCount} words to: {outputPath}");
+
+if (!string.IsNullOrEmpty(paths.WordPairs))
+{
+    var pairsPath = RepositoryPaths.Resolve(paths.WordPairs);
+    var pairs = WordPairCounter.Count(chinese.Values, badlyTagged, new Segmenter(dictionary, jieba), converter, selection);
+    var written = WordPairCounter.Write(pairsPath, pairs, MinPairCount);
+    Console.WriteLine($"Wrote {written} next-word pairs (seen {MinPairCount}+ times) to: {pairsPath}");
+}
 return 0;
+
+partial class Program
+{
+    /// <summary>Pairs seen only once are mostly chance; they're left out.</summary>
+    private const int MinPairCount = 2;
+}
