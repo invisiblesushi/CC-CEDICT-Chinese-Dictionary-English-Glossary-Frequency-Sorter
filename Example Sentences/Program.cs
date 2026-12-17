@@ -1,3 +1,4 @@
+using ChineseTools;
 using Example_Sentences;
 using Example_Sentences.Chinese;
 using Example_Sentences.Tatoeba;
@@ -49,7 +50,21 @@ var badlyTagged = TatoebaReader.ReadTagged(InFolder(TatoebaReader.ChineseTags), 
 var nativeChinese = TatoebaReader.ReadNativeSpeakers(InFolder(TatoebaReader.UserLanguages), "cmn");
 var nativeEnglish = TatoebaReader.ReadNativeSpeakers(InFolder(TatoebaReader.UserLanguages), "eng");
 
-var selector = new ExampleSelector(dictionary, converter, selection);
+var jiebaPath = string.IsNullOrEmpty(paths.Jieba) ? null : RepositoryPaths.Resolve(paths.Jieba);
+JiebaSegmenter? jieba = null;
+if (jiebaPath is not null && File.Exists(jiebaPath))
+{
+    Console.WriteLine("Reading jieba's word list...");
+    var countsPath = string.IsNullOrEmpty(paths.WordCounts) ? null : RepositoryPaths.Resolve(paths.WordCounts);
+    var counts = countsPath is not null && File.Exists(countsPath) ? WordCounts.Load(countsPath) : null;
+    jieba = JiebaSegmenter.Load(jiebaPath, dictionary.Words, counts);
+}
+else
+{
+    Console.WriteLine($"jieba's word list not found ({jiebaPath}); using the simple splitter. See README.md.");
+}
+
+var selector = new ExampleSelector(dictionary, converter, selection, jieba);
 var examples = selector.Filter(chinese.Values, links, english, badlyTagged, nativeChinese, nativeEnglish);
 var perWord = selector.PickPerWord(examples);
 

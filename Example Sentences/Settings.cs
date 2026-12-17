@@ -9,6 +9,12 @@ public sealed class PathSettings
     public string Dictionary { get; set; } = string.Empty;
 
     public string Output { get; set; } = string.Empty;
+
+    /// <summary>jieba's word list (dict.txt.big) for splitting sentences; empty or missing: the simple splitter.</summary>
+    public string Jieba { get; set; } = string.Empty;
+
+    /// <summary>Word counts (rime-essay) for dictionary words jieba doesn't know, like 好用.</summary>
+    public string WordCounts { get; set; } = string.Empty;
 }
 
 public sealed class SelectionSettings

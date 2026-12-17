@@ -27,6 +27,9 @@ public sealed class WordDictionary
         return dictionary;
     }
 
+    /// <summary>Every headword (Simplified).</summary>
+    public IEnumerable<string> Words => _traditional.Keys;
+
     public bool IsWord(string simplified) => _traditional.ContainsKey(simplified);
 
     /// <summary>The headword's Traditional form as CC-CEDICT writes it.</summary>

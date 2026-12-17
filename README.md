@@ -8,6 +8,7 @@ A .NET console tool that builds a SQLite dictionary from [CC-CEDICT](https://www
 |---------|---------------|-------|
 | `Chinese Dictionary English glossary frequency sorter` (main) | `data/output/cedict.sqlite`: the dictionary | CC-CEDICT; optional rime-essay frequencies and AI answers |
 | `Example Sentences` | `data/output/examples.db`: up to 3 example sentences per word, from Tatoeba | the main project's output + Tatoeba downloads ([details](#example-sentences-second-project)) |
+| `Chinese Text` (library) | Shared Chinese text tools: jieba-style word splitting | used by `Example Sentences` |
 | `AI Glosses` | `data/ai/ai_glosses.sqlite`: a local AI's choice of the best meaning and a short form per common word, merged by the main project | the main project's output + Ollama or another local model server ([details](#ai-chosen-meanings-third-project)) |
 
 Typical order: main project → `AI Glosses` (once, then only for new words) → main project again → `Example Sentences`.
@@ -142,7 +143,8 @@ Semicolon normalization (`;` → `|`) runs when glosses are joined for SQLite.
    - `per_language/cmn/cmn_tags.tsv.bz2`
    - `per_language/eng/eng_sentences_detailed.tsv.bz2`
    - `user_languages.tar.bz2`
-3. Run:
+3. Optional but recommended: download jieba's word list [dict.txt.big](https://github.com/fxsjy/jieba/raw/master/extra_dict/dict.txt.big) into `data/input/jieba/`. Without it, a simpler splitter is used.
+4. Run:
 
 ```bash
 dotnet run --project "Example Sentences"
@@ -155,6 +157,8 @@ What it keeps (settings in `Example Sentences/appsettings.json`, section `Select
 - The same sentence only once.
 
 How sentences are ranked for a word: about 10 characters long is best, common words beat rare ones (word counts over all kept sentences), and sentences by native speakers (Tatoeba profile) get a bonus. The English shown is by a native English speaker where possible.
+
+How sentences are split into words: jieba's method (the `Chinese Text` project) picks the split whose words are most common together, so 研究生命 is 研究 + 生命 and 我们在地上 is 在 + 地上. Dictionary words jieba doesn't know (好用) get their count from rime-essay. Then neighbouring pieces that together form a dictionary word are joined back (美国 + 人 → 美国人), and proverbs written with a comma (种瓜得瓜，种豆得豆) stay whole. Without jieba's word list, the fewest-pieces splitter is used.
 
 Both scripts come from the author's text with [OpenCC](https://github.com/BYVoid/OpenCC)'s dictionaries (in `Example Sentences/OpenCC`, Apache-2.0).
 
@@ -217,7 +221,8 @@ This tool only processes data you supply locally; it does not redistribute CC-CE
 |------|---------|---------|---------------|
 | [Tatoeba](https://tatoeba.org) sentences | `Example Sentences` | CC BY 2.0 FR (credit each sentence's author; see [Tatoeba licence](#tatoeba-licence)) | No, you download it |
 | [OpenCC](https://github.com/BYVoid/OpenCC) dictionaries | `Example Sentences` | Apache-2.0 (`Example Sentences/OpenCC/LICENSE`) | Yes |
-| [rime-essay](https://github.com/rime/rime-essay) `essay.txt` | main project (optional), `AI Glosses` | LGPL-3.0; only read at build time | No, you download it |
+| [jieba](https://github.com/fxsjy/jieba) word list `dict.txt.big` | `Example Sentences` (via `Chinese Text`) | MIT; only read at build time | No, you download it |
+| [rime-essay](https://github.com/rime/rime-essay) `essay.txt` | main project (optional), `AI Glosses`, `Example Sentences` | LGPL-3.0; only read at build time | No, you download it |
 | [SharpZipLib](https://github.com/icsharpcode/SharpZipLib) | `Example Sentences` | MIT | No, NuGet package |
 | Microsoft.Data.Sqlite, Microsoft.Extensions.Configuration | all projects | MIT | No, NuGet packages |
 | [Qwen2.5](https://github.com/QwenLM/Qwen2.5) model (or the model you choose) | `AI Glosses` | Apache-2.0 for Qwen2.5 7B; check your model's licence | No, run locally |

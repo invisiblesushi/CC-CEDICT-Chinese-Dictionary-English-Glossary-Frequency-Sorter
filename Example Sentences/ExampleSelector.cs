@@ -1,3 +1,4 @@
+using ChineseTools;
 using Example_Sentences.Chinese;
 using Example_Sentences.Tatoeba;
 
@@ -13,9 +14,10 @@ public sealed record Example(
 /// learners shouldn't see, writes each sentence in both scripts, and ranks them so the easiest,
 /// most natural sentences come first.
 /// </summary>
-public sealed class ExampleSelector(WordDictionary dictionary, OpenCcConverter converter, SelectionSettings settings)
+public sealed class ExampleSelector(
+    WordDictionary dictionary, OpenCcConverter converter, SelectionSettings settings, JiebaSegmenter? jieba = null)
 {
-    private readonly Segmenter _segmenter = new(dictionary);
+    private readonly Segmenter _segmenter = new(dictionary, jieba);
     private readonly HashSet<string> _allowedLatin = new(settings.AllowedLatinWords, StringComparer.Ordinal);
 
     public Dictionary<string, int> Rejected { get; } = new();

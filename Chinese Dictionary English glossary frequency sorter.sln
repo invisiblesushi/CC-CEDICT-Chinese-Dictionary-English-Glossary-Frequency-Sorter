@@ -6,6 +6,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Example Sentences", "Exampl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AI Glosses", "AI Glosses\AI Glosses.csproj", "{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chinese Text", "Chinese Text\Chinese Text.csproj", "{C1E2A3B4-5D6F-4A7B-8C9D-0E1F2A3B4C5D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C1E2A3B4-5D6F-4A7B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1E2A3B4-5D6F-4A7B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1E2A3B4-5D6F-4A7B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1E2A3B4-5D6F-4A7B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
