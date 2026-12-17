@@ -28,9 +28,9 @@ public static class SqliteWriter
         using var insertCommand = connection.CreateCommand();
         insertCommand.CommandText = """
             INSERT INTO entries 
-                (simplified, traditional, pinyin, definitionsInEnglish, kind)
+                (simplified, traditional, pinyin, definitionsInEnglish, kind, shortGloss)
             VALUES 
-                ($simplified, $traditional, $pinyin, $definitionsInEnglish, $kind);
+                ($simplified, $traditional, $pinyin, $definitionsInEnglish, $kind, $shortGloss);
             """;
         
         insertCommand.Parameters.Add("$simplified", SqliteType.Text);
@@ -38,6 +38,7 @@ public static class SqliteWriter
         insertCommand.Parameters.Add("$pinyin", SqliteType.Text);
         insertCommand.Parameters.Add("$definitionsInEnglish", SqliteType.Text);
         insertCommand.Parameters.Add("$kind", SqliteType.Text);
+        insertCommand.Parameters.Add("$shortGloss", SqliteType.Text);
         
         foreach (var entry in entries)
         {
@@ -46,6 +47,7 @@ public static class SqliteWriter
             insertCommand.Parameters["$pinyin"].Value = entry.Pinyin;
             insertCommand.Parameters["$definitionsInEnglish"].Value = DefinitionSorter.JoinSorted(entry);
             insertCommand.Parameters["$kind"].Value = entry.Kind;
+            insertCommand.Parameters["$shortGloss"].Value = CommonGlosses.ShortFor(entry);
             insertCommand.ExecuteNonQuery();
         }
 

@@ -18,7 +18,7 @@ public static class DefinitionSorter
     public static string JoinSorted(CedictEntry entry) =>
         JoinSorted(entry.Kind == WordKind.Place
             ? entry.Definitions
-            : ProperNouns.SurnameOrder.Order(entry, CharacterGlossOrderRuleRegistry.Sort(entry)));
+            : CommonGlosses.Order(entry, ProperNouns.SurnameOrder.Order(entry, CharacterGlossOrderRuleRegistry.Sort(entry))));
 
     public static string JoinSorted(IReadOnlyList<string> definitions) =>
         string.Join('|', definitions).Replace(';', '|');

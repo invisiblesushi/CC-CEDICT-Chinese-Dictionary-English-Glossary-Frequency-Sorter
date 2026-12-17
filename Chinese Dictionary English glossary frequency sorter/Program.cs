@@ -52,6 +52,11 @@ usage.LearnVariantTargets(merged);
 var entries = SimplifiedCanonicalAssigner.Assign(withPlaces, usage);
 SqliteWriter.WriteEntries(sqlitePath, entries);
 
+var unmatched = CommonGlosses.Unmatched(entries).ToList();
+Console.WriteLine($"Common-word meanings: {CommonGlosses.Count} words, {unmatched.Count} to check:");
+foreach (var problem in unmatched)
+    Console.WriteLine($"  {problem}");
+
 Console.WriteLine($"Parsed {parsedEntries.Count} CC-CEDICT lines.");
 Console.WriteLine($"Merged to {entries.Count} entries.");
 Console.WriteLine($"Resolved \"see …\" references in {resolvedCount} entries; marked {learnedPlaces} more places.");

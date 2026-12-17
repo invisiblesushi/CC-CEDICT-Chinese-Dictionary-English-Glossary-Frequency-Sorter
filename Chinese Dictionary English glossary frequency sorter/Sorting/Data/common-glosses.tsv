@@ -1,0 +1,500 @@
+# Learner meanings for the most common characters (BananaBoard: shown under a keyboard candidate).
+# Picked by hand from CC-CEDICT's own meanings, ordered by how often the characters are used (rime-essay).
+# Columns (tab-separated):
+#   simplified   the word (its main row; the row the keyboard shows for this simplified form)
+#   short        1-3 short meanings for under a candidate (written to entries.shortGloss)
+#   first        text of the CC-CEDICT meaning to show first in the full list (case-insensitive "contains");
+#                empty = keep the normal order
+# Surnames (陈, 林, 王, 李 …) are left out: they show "surname X" (Sorting/Data/Surnames.cs).
+的	of; 's	possessive particle
+了	(completed action)	completed action marker
+我	I; me	
+是	to be	to be (followed
+在	at; in	to be (located) at
+你	you	
+和	and	
+有	to have; there is	to have
+不	not; no	not
+就	then; just	only
+都	all; both	all
+也	also; too	also
+要	to want; will	to want
+吧	(suggestion particle)	modal particle indicating suggestion
+好	good	good
+他	he; him	
+说	to say; to speak	to speak
+去	to go	to go
+到	to arrive; to	to reach
+没	not have; not	negative prefix
+还	still; also	still
+上	up; on; above	(bound form) up
+对	right; correct	right
+那	that	(pronoun) that
+人	person; people	
+个	(general measure word)	classifier used before a noun
+看	to look; to see	to see
+中	middle; China	middle
+呢	(question particle)	used in que
+来	to come	to come
+吗	(yes-no question particle)	question particle
+会	can; will	can
+她	she; her	
+与	and; with	(formal) and
+给	to give; for	to give
+等	to wait; etc.	to wait for
+这	this	(pronoun) this
+用	to use	to use
+把	(object marker); handle	used to put the object before the verb
+下	down; below; next	down
+恩	kindness; favor	
+能	can; able to	can
+很	very	very
+多	many; much	many
+做	to do; to make	to do
+想	to think; to want	to think
+点	point; o'clock; a bit	point
+被	(passive marker); quilt	used to indicate passive voice
+地	earth; ground; -ly	earth
+而	and; but	and
+一	one	one
+后	after; behind	back
+又	again; also	(once) again
+从	from	from
+再	again	again
+将	will; shall	will
+时	time; hour	time
+但	but	but
+过	to pass; (experienced)	to cross
+打	to hit; to play	to hit
+大	big	big
+年	year	year
+么	(question suffix)	
+啦	(exclamation particle)	sentence-final particle
+以	with; by means of	to use
+买	to buy	
+让	to let; to allow	to let sb do sth
+嗯	um; yeah	interjection indicating approval
+着	(ongoing action)	aspect particle
+小	small; little	small
+得	to get; must	to obtain
+先	first	first
+啊	ah; oh	
+或	or; maybe	or
+呀	ah (particle)	
+找	to look for; to find	to look for
+新	new	new
+及	and; to reach	and
+跟	with; and; to follow	with
+于	in; at; to	(of time or place) in
+太	too; very	too (much)
+嘛	(obvious particle)	modal particle indicating that sth is obvious
+号	number; day of month	(after a numeral) number
+日	day; sun	day
+才	only then; just	just now
+可	can; but	(prefix) can
+比	than; to compare	to compare
+玩	to play	to play
+们	(plural suffix)	
+最	most; -est	(the) most
+月	month; moon	month
+真	really; true	really
+发	to send; to issue	to send out
+并	and; also	and
+它	it	
+其	his; its; that	
+话	words; speech	speech
+请	please; to invite	please
+钱	money	money
+叫	to call; to be called	to be called
+开	to open; to drive	to open
+出	to go out; out	to go out
+谁	who	
+哈	ha	(interj.) ha!
+当	when; to act as	when
+向	towards	towards
+家	home; family	home
+问	to ask	
+之	of; it	(possessive particle
+更	more; even more	more
+该	should	should
+走	to walk; to go	to walk
+快	fast; soon	rapid
+别	don't; other	don't
+前	front; before; ago	front
+由	from; by	from
+高	high; tall	high
+您	you (polite)	
+加	to add; plus	to add
+所	place; that which	place
+天	day; sky	day
+却	but; yet	but
+已	already	already
+里	inside	inside
+内	inside; inner	inside
+写	to write	
+啥	what	dialectal equivalent
+老	old	old (of people)
+搞	to do; to make	to do
+行	OK; to walk; capable	all right
+事	thing; matter	matter
+拿	to take; to hold	to take
+带	to bring; belt	to bring
+如	as; if; such as	as
+死	to die; dead	to die
+卖	to sell	
+晕	dizzy; to faint	dizzy
+像	to resemble; like	to resemble
+使	to make; to cause	to make
+刚	just; just now	just
+成	to become; to succeed	to become
+无	no; without	no
+换	to change; to exchange	to exchange
+只	only	only
+哪	which; where	which?
+爱	love; to love	to love
+回	to return; times	to go back
+听	to listen; to hear	to listen to
+少	few; less	few
+元	yuan (currency)	currency unit
+卡	card; to get stuck	(loanword) card
+靠	to lean on; to depend on	to lean against
+帮	to help	to help
+算	to count; to calculate	to calculate
+者	-er; person who	-er
+忙	busy	busy
+起	to rise; to start	to rise
+各	each; every	each
+学	to study; to learn	to learn
+分	minute; to divide; point	minute (unit of time)
+咯	(obvious particle)	final particle
+总	always; total	always
+则	then; rule	(literary) (conjunction
+水	water	water
+张	(measure word for flat things); to open	classifier for flat objects
+改	to change; to correct	to change
+唉	alas; sigh	alas
+三	three	three
+见	to see; to meet	to see
+连	even; to connect	(used with
+车	car; vehicle	car
+放	to put; to release	to put
+全	all; whole	all
+按	to press; according to	to press
+区	area; district	area
+万	ten thousand	ten thousand
+机	machine; plane	(bound form) machine
+早	early; morning	early
+拉	to pull	to pull
+弄	to do; to handle	to do
+本	(measure word for books); origin	classifier for books
+偶	accidental; pair	
+页	page	page
+进	to enter; to advance	to enter
+性	nature; sex; -ness	nature
+第	(ordinal prefix)	prefix indicating ordinal number
+完	to finish; finished	to finish
+同	same; together	same
+花	flower; to spend	flower
+长	long; to grow	long
+怕	to fear; afraid	to fear
+女	female; woman	female
+讲	to speak; to explain	to speak
+杀	to kill	to kill
+组	group; to form	group
+错	wrong; mistake	wrong
+些	some; a few	
+住	to live	to live
+名	name; famous	name
+跑	to run	to run
+次	time (occurrence); next	classifier for enumerated events
+网	net; internet	network
+睡	to sleep	to sleep
+装	to pretend; to install	to pretend
+哦	oh	oh (interjection
+挺	quite; very	(coll.) quite
+图	picture; map	picture
+掉	to fall; to drop	to fall
+路	road; path	road
+正	just; straight; correct	just (at that time)
+外	outside	outside
+二	two	two
+头	head	head
+应	should	should
+生	to give birth; life; raw	to be born
+心	heart; mind	heart
+因	because; cause	because
+子	child; son	child
+强	strong	strong
+类	kind; type	kind
+作	to do; to make; work	to do
+送	to send; to give	to send
+书	book	book
+每	every; each	every
+法	law; method; France	law
+乖	well-behaved	(of a child) obedient
+拍	to clap; to take (a photo)	to take (a photo)
+市	city; market	city
+撒	to scatter; to let go	to scatter
+至	to; until	until
+接	to receive; to pick up	to receive
+美	beautiful; USA	beautiful
+表	watch; form; to show	a table
+未	not yet	not yet
+办	to handle; to do	to take care of
+非	not; non-	not
+级	level; grade	level
+即	namely; at once	namely
+哎	hey; oh	hey!
+此	this	this
+差	poor; to lack; difference	not up to standard
+版	edition; version	edition
+副	vice-; deputy	deputy
+系	department; system	department
+收	to receive; to collect	to receive
+男	male; man	(bound form) male
+俺	I (dialect)	
+字	character; word	character
+两	two; both	two
+股	stock; share	(finance) stock
+转	to turn; to transfer	to turn
+便	convenient; then	convenient
+考	to take an exam; to test	to take an exam
+块	piece; yuan (coll.)	lump
+线	line; thread	line
+手	hand	hand
+黄	yellow	yellow
+道	road; way; to say	road
+米	rice; meter	uncooked rice
+座	seat; (measure word for buildings)	seat
+猪	pig	pig
+聊	to chat	to chat
+取	to take; to get	to take
+低	low	low
+难	difficult	difficult
+哇	wow	Wow!
+儿	child; son	child
+受	to receive; to suffer	to receive
+包	bag; package; to wrap	bag
+阿	(name prefix)	prefix used before monosyllabic names
+喝	to drink	to drink
+白	white	white
+金	gold; money	gold
+四	four	four
+近	near	near
+管	to manage; tube	to manage
+定	to fix; to decide; to book	to fix
+传	to pass on; to spread	to pass on
+门	door; gate	gate
+样	kind; way; appearance	manner
+够	enough	enough
+交	to hand over; to make friends	to hand over
+笑	to laugh; to smile	to laugh
+自	self; from	(bound form) self
+边	side; edge	side
+型	type; model	type
+黑	black; dark	black
+慢	slow	
+刷	to brush; to swipe (a card)	to brush
+穿	to wear; to put on	to wear
+越	the more...; to exceed	the more
+位	(polite measure word for people); place	classifier for people
+贵	expensive	expensive
+部	department; part	department
+称	to call; to weigh	to state
+处	place; to deal with	(bound form) place
+选	to choose; to elect	to choose
+站	station; to stand	station
+牛	cow; ox; awesome (slang)	cow
+怪	strange; to blame	odd
+省	province; to save	province
+倒	to fall; to pour	to fall
+谈	to talk; to discuss	to talk
+曾	once; ever (before)	once
+经	to pass through; classics	to pass through
+数	number; to count	number
+据	according to	according to
+变	to change	to change
+累	tired	tired
+汗	sweat	sweat
+查	to check; to look up	to check
+象	elephant; image	elephant
+半	half	half
+红	red; popular	red
+格	grid; square	square
+五	five	five
+楼	floor; building	floor
+方	square; side; direction	square
+读	to read; to study	to read
+顶	top; very	top
+某	certain; some	some
+条	(measure word for long things); strip	classifier for long thin things
+乱	messy; random	disorder
+唔	oh; um	oh (expression
+马	horse	horse
+远	far	far
+单	single; bill; list	single
+海	sea; ocean	sea
+相	each other; photo	each other
+热	hot	hot (of weather)
+光	light; only; used up	light
+风	wind	wind
+咋	how; why (dialect)	dialectal equivalent
+且	and; moreover	and
+满	full	full
+额	forehead; amount	forehead
+化	-ize; to change	to change into
+班	class; shift	class
+滴	drop; to drip	to drip
+挂	to hang; to hang up	to hang
+关	to close; to turn off	to close
+涨	to rise (prices)	to rise
+店	shop; store	shop
+安	safe; peaceful	safe
+坐	to sit; to take (a bus)	to sit
+约	about; to arrange; to invite	approximately
+飞	to fly	
+度	degree; to spend (time)	degree (angles
+种	kind; type; to plant	kind
+俄	Russia; Russian	Russia
+歌	song	song
+报	newspaper; to report	newspaper
+信	letter; to believe	letter
+若	if; as if	if
+原	original; former	original
+文	writing; language; culture	language
+饭	meal; cooked rice	meal
+晚	evening; late	evening
+量	amount; to measure	amount
+村	village	village
+式	style; type	style
+空	empty; free time	empty
+山	mountain	mountain
+赚	to earn	to earn
+毛	hair; dime (0.1 yuan)	hair
+重	heavy; again	heavy
+主	main; owner; host	main
+另	another; other	other
+间	room; between	room
+贴	to stick; to post	to stick
+入	to enter	to enter
+伐	to cut down	to fell
+血	blood	blood
+盘	plate; dish	plate
+爽	cool; refreshing	pleasurable
+队	team; queue	team
+往	to; towards	towards
+台	platform; Taiwan	platform
+片	piece; slice; film	a slice
+国	country	country
+狗	dog	dog
+岁	years old	classifier for years (of age)
+费	fee; to cost	fee
+坏	bad; broken	bad
+龙	dragon	dragon
+离	from; to leave	(in giving distances) from
+共	total; together	altogether
+西	west	west
+周	week	week
+超	super; to exceed	super-
+明	bright; next (day, year)	bright
+妈	mom	mom
+均	equal; all	(bound form) equal
+期	period; issue	period
+达	to reach	to reach
+照	photo; to shine	photo
+切	to cut	to cut
+留	to stay; to keep	to stay
+动	to move	(of sth) to move
+特	special; very	special
+气	air; gas; angry	gas
+神	god; amazing (slang)	god
+鸟	bird	bird
+画	picture; to draw	to draw
+梦	dream	dream
+教	to teach	to teach
+哥	older brother	elder brother
+甘	sweet; willing	(bound form) sweet
+蛮	quite; very	very
+鱼	fish	fish
+值	to be worth; value	(to be) worth
+镇	town; to calm	small town
+幺	one (when saying numbers); smallest	one (unambiguous spoken form
+骂	to scold	to scold
+陪	to accompany	to accompany
+既	since; both... and	both... (and...)
+哭	to cry	to cry
+力	power; strength	strength
+建	to build	to build
+洗	to wash	to wash
+懂	to understand	to understand
+双	pair; double	pair
+口	mouth	mouth
+指	finger; to point	finger
+东	east	east
+球	ball	ball
+仍	still	still
+活	alive; to live; work	alive
+跌	to fall; to drop	to fall
+练	to practice	to practice
+亿	100 million	
+清	clear; clean	clear
+提	to mention; to lift	to mention
+除	except; to remove	except
+通	to connect; through	to go through
+酒	alcohol; wine	alcoholic beverage
+猫	cat	cat
+饿	hungry	hungry
+票	ticket	ticket
+六	six	six
+病	illness; sick	illness
+咩	baa; (question particle, Cantonese)	
+假	fake; holiday	fake
+久	long (time)	
+段	section; paragraph	section
+平	flat; level; calm	flat
+抓	to grab; to catch	to grab
+套	set; cover	cover
+课	class; lesson	lesson
+急	urgent; anxious	urgent
+药	medicine	medicine
+城	city; town	city
+任	any; to appoint	no matter
+草	grass	grass
+理	to pay attention to; reason	to pay attention to
+令	to make; order	to cause
+雨	rain	rain
+货	goods	goods
+唱	to sing	to sing
+左	left	left
+蓝	blue	blue
+县	county	county
+常	often	often
+色	color	color
+抢	to rob; to grab	to grab
+菜	dish (of food); vegetable	dish (of food)
+哟	oh; yo	Oh!
+集	episode; to gather	to gather
+感	to feel; feeling	to feel
+较	relatively; compared to	(before an adjective) relatively
+房	house; room	house
+混	to mix; to muddle along	to mix
+敢	to dare	to dare
+火	fire; popular	fire
+脸	face	face
+操	to operate; exercise	to operate
+南	south	south
+退	to return; to retreat	to return (sth)
+件	(measure word for clothes, things); item	classifier for events
+破	broken	broken
+声	sound; voice	sound
+德	Germany; virtue	Germany
+局	office; game round	office
+雪	snow	snow
+噢	oh	oh
+云	cloud	cloud
+傻	foolish; stupid	foolish
+整	whole; exactly	whole
+华	China; splendid	abbr. for China
+克	gram; to overcome	gram
+呃	uh; er	(exclamation)
+喊	to shout	to yell

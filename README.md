@@ -53,6 +53,7 @@ Table `entries`:
 | `pinyin` | Tone-marked pinyin (converted from CC-CEDICT numbered form, e.g. `ni3 hao3` → `nǐ hǎo`, `Zhong1 guo2` → `Zhōng guó`; names keep their capital letter; multiple readings joined with `\|`) |
 | `definitionsInEnglish` | Glosses joined with `\|` (any `;` in source text is normalized to `\|`), sorted by score (highest first) |
 | `kind` | `common`, `surname`, `place` or `name` (see Proper nouns below) |
+| `shortGloss` | 1–3 learner meanings for under a keyboard candidate (住 → `to live`), or empty (see Common words below) |
 
 Indexes: unique `(simplified, traditional)` when `simplified` is not empty; lookups on `simplified` and `traditional`. Multiple secondary rows may use `simplified = ''` with the same `traditional` (they are excluded from the unique index).
 
@@ -79,6 +80,10 @@ CC-CEDICT gives many places only a cross-reference: 深圳 is just `see 深圳�
 ### Main row per simplified form
 
 When several rows share a simplified form, the main row is the one people use most: 了 → 了 (the particle, not 瞭), 发 → 發 (not 髮), 后 → 後, 里 → 裡, 须 → 須. Usage comes from an optional frequency list, `FrequencyInput` in `appsettings.json` (default `data/input/frequency/essay.txt`: [rime-essay](https://github.com/rime/rime-essay)'s `essay.txt`, word + tab + weight, LGPL-3.0, only read at build time). A variant row's usage counts for the row it points to (裏 → 裡). Without the list, the number of CC-CEDICT words using each form is used instead.
+
+## Common words: hand-picked meanings
+
+For the ~500 most used characters, CC-CEDICT's first meaning is often not the one a learner needs (住 "to stop", 在 "to exist"). `Sorting/Data/common-glosses.tsv` picks, from CC-CEDICT's own meanings, which one to list first (住 → "to live; to reside; to stay") and adds a short form for `shortGloss` (在 → `at; in`). Edit the file to change or add words; the sorter prints any row whose chosen meaning it can't find. Surnames are left to the surname list.
 
 ## Gloss ranking (heuristic scores)
 
