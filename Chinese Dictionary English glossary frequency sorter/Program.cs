@@ -6,6 +6,9 @@ using Chinese_Dictionary_English_glossary_frequency_sorter.ProperNouns;
 using Chinese_Dictionary_English_glossary_frequency_sorter.Sorting;
 using Microsoft.Extensions.Configuration;
 
+// Show Chinese in the Windows console (otherwise it prints "?").
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var configuration = new ConfigurationBuilder()
     .SetBasePath(AppContext.BaseDirectory)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
@@ -50,6 +53,12 @@ var frequencyPath = string.IsNullOrWhiteSpace(paths.FrequencyInput) ? null : App
 var usage = UsageFrequency.Load(frequencyPath, withPlaces);
 usage.LearnVariantTargets(merged);
 var entries = SimplifiedCanonicalAssigner.Assign(withPlaces, usage);
+
+var aiPath = string.IsNullOrWhiteSpace(paths.AiGlosses) ? null : AppConfiguration.ResolveRepositoryPath(paths.AiGlosses);
+CommonGlosses.AiAnswers = AiGlosses.Load(aiPath);
+Console.WriteLine(CommonGlosses.AiAnswers.Count > 0
+    ? $"Using {CommonGlosses.AiAnswers.Count} AI-chosen meanings from {Path.GetFileName(aiPath)}."
+    : "No AI-chosen meanings (run the \"AI Glosses\" project to add them).");
 SqliteWriter.WriteEntries(sqlitePath, entries);
 
 var unmatched = CommonGlosses.Unmatched(entries).ToList();

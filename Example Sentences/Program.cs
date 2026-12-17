@@ -6,6 +6,9 @@ using Microsoft.Extensions.Configuration;
 // Builds examples.db: up to a few Tatoeba example sentences (Chinese + English) for each word in
 // the sorter's dictionary. Run the sorter first (it makes cedict.sqlite). See README.md.
 
+// Show Chinese in the Windows console (otherwise it prints "?").
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var configuration = new ConfigurationBuilder()
     .SetBasePath(AppContext.BaseDirectory)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)

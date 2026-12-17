@@ -2,6 +2,16 @@
 
 A .NET console tool that builds a SQLite dictionary from [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict) for use in an Android app. English definitions are merged, sorted (everyday meanings before surname / variant / classifier notes), and written to a single database file.
 
+## Projects in this repository
+
+| Project | What it makes | Needs |
+|---------|---------------|-------|
+| `Chinese Dictionary English glossary frequency sorter` (main) | `data/output/cedict.sqlite`: the dictionary | CC-CEDICT; optional rime-essay frequencies and AI answers |
+| `Example Sentences` | `data/output/examples.db`: up to 3 example sentences per word, from Tatoeba | the main project's output + Tatoeba downloads ([details](#example-sentences-second-project)) |
+| `AI Glosses` | `data/ai/ai_glosses.sqlite`: a local AI's choice of the best meaning and a short form per common word, merged by the main project | the main project's output + Ollama or another local model server ([details](#ai-chosen-meanings-third-project)) |
+
+Typical order: main project → `AI Glosses` (once, then only for new words) → main project again → `Example Sentences`.
+
 ## What this tool does
 
 1. Parse CC-CEDICT lines (numbered pinyin → diacritic tone marks, names keep their capital)  
@@ -14,6 +24,7 @@ A .NET console tool that builds a SQLite dictionary from [CC-CEDICT](https://www
 ## Requirements
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Optional, for `AI Glosses`: [Ollama](https://ollama.com) with a model such as `qwen2.5:7b` (or an OpenAI-compatible server such as AMD Lemonade)
 
 ## Quick start
 
@@ -26,7 +37,7 @@ A .NET console tool that builds a SQLite dictionary from [CC-CEDICT](https://www
 dotnet run --project "Chinese Dictionary English glossary frequency sorter"
 ```
 
-5. Copy `data/output/dictionary.db` into your Android project.
+5. Copy `data/output/cedict.sqlite` into your Android project (BananaBoard builds its `dict.db` from it).
 
 Input and output files are **not** included in the repo (see `.gitignore`). You must provide CC-CEDICT yourself.
 
@@ -37,8 +48,9 @@ Edit `Chinese Dictionary English glossary frequency sorter/appsettings.json`:
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `CedictInput` | `data/input/cedict_ts.u8` | Path to CC-CEDICT `.u8` file |
-| `SqliteOutput` | `data/output/dictionary.db` | Output SQLite path |
-| `FrequencyInput` | `data/input/frequency/essay.txt` | Optional word frequency list for choosing main rows (see above) |
+| `SqliteOutput` | `data/output/cedict.sqlite` | Output SQLite path |
+| `FrequencyInput` | `data/input/frequency/essay.txt` | Optional word frequency list for choosing main rows (see below) |
+| `AiGlosses` | `data/ai/ai_glosses.sqlite` | Optional answers from the `AI Glosses` project (see below) |
 
 Paths are relative to the repository root (folder containing the `.sln` file).
 
@@ -160,6 +172,29 @@ Look up a word: `SELECT s.* FROM word_examples w JOIN sentences s ON s.id = w.se
 
 Tatoeba sentences are under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/): commercial use is fine and there is no share-alike, but **each sentence's author must be credited**. Show e.g. "Tatoeba #12345 · author" with a sentence (link: `https://tatoeba.org/sentences/show/<id>`), and credit Tatoeba in the app. `examples.db` is separate from the CC-CEDICT database because their licences differ. Tatoeba audio and transcriptions are not used.
 
+## AI-chosen meanings (third project)
+
+`AI Glosses` asks a local model ([Ollama](https://ollama.com), default `qwen2.5:7b`) to **choose**, for the most common words, which CC-CEDICT meaning a learner needs and a 1–3 word short form (spec sections 8 and 13.2). It never writes new meanings: answers that pick a meaning number that doesn't exist, use more than 3 words, contain Chinese or dictionary notes ("variant", "see", "CL:") are rejected and logged.
+
+1. Install Ollama and run `ollama pull qwen2.5:7b`.
+2. Run the sorter once (the step reads `data/output/cedict.sqlite` and `data/input/frequency/essay.txt`).
+3. Pilot, the 300 most common words:
+
+```bash
+dotnet run --project "AI Glosses"
+```
+
+   Check `data/ai/review.tsv` (opens in Excel): CC-CEDICT's first meaning, the hand-picked short form, and the AI's pick side by side.
+4. Full run (resumes; answered words are skipped, so it can be stopped with Ctrl+C and started again):
+
+```bash
+dotnet run --project "AI Glosses" -- --limit 20000
+```
+
+5. Run the sorter again: it reads `data/ai/ai_glosses.sqlite` (`AiGlosses` in `appsettings.json`) and uses the AI's meaning and short form for words that are **not** in `common-glosses.tsv` (the hand-picked list always wins).
+
+Settings (model, batch size, word count) are in `AI Glosses/appsettings.json`. `data/ai/` is not in git.
+
 ## License
 
 ### This project (tool source code)
@@ -172,6 +207,19 @@ CC-CEDICT is **not** included in this repo. When you download and use it:
 
 - License: [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - **Attribution:** credit [CC-CEDICT / MDBG](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) in your app (e.g. About screen)
-- **ShareAlike:** if you distribute the **generated** `dictionary.db` (a derivative of CC-CEDICT), you may need to allow others to use and share it under the same license — confirm with the [CC-CEDICT wiki](https://cc-cedict.org/wiki/) and your legal needs
+- **ShareAlike:** if you distribute the **generated** `cedict.sqlite` (a derivative of CC-CEDICT), you may need to allow others to use and share it under the same license — confirm with the [CC-CEDICT wiki](https://cc-cedict.org/wiki/) and your legal needs
 
 This tool only processes data you supply locally; it does not redistribute CC-CEDICT.
+
+### Other data and libraries
+
+| What | Used by | Licence | In this repo? |
+|------|---------|---------|---------------|
+| [Tatoeba](https://tatoeba.org) sentences | `Example Sentences` | CC BY 2.0 FR (credit each sentence's author; see [Tatoeba licence](#tatoeba-licence)) | No, you download it |
+| [OpenCC](https://github.com/BYVoid/OpenCC) dictionaries | `Example Sentences` | Apache-2.0 (`Example Sentences/OpenCC/LICENSE`) | Yes |
+| [rime-essay](https://github.com/rime/rime-essay) `essay.txt` | main project (optional), `AI Glosses` | LGPL-3.0; only read at build time | No, you download it |
+| [SharpZipLib](https://github.com/icsharpcode/SharpZipLib) | `Example Sentences` | MIT | No, NuGet package |
+| Microsoft.Data.Sqlite, Microsoft.Extensions.Configuration | all projects | MIT | No, NuGet packages |
+| [Qwen2.5](https://github.com/QwenLM/Qwen2.5) model (or the model you choose) | `AI Glosses` | Apache-2.0 for Qwen2.5 7B; check your model's licence | No, run locally |
+
+The AI only **chooses** among CC-CEDICT's own meanings and writes 1–3 word short forms; its answers stay in `data/ai/`, which is not in git.

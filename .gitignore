@@ -13,3 +13,11 @@ data/input/
 
 # Generated output (SQLite and other build artifacts)
 data/output/
+
+# Local AI answers (AI Glosses project): rebuilt with Ollama, kept between runs
+data/ai/
+
+# Generated databases and review tables, wherever they end up
+*.sqlite
+*.db
+data/**/review.tsv

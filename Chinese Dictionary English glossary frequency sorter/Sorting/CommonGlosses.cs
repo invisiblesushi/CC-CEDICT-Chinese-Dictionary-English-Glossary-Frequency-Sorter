@@ -16,16 +16,29 @@ public static class CommonGlosses
 
     public static int Count => Rules.Value.Count;
 
+    /// <summary>The local AI's answers (see <see cref="AiGlosses"/>), used for words without a hand-picked rule.</summary>
+    public static Dictionary<string, (string BestSense, string Short)> AiAnswers { get; set; } = new();
+
     /// <summary>The short meaning for under a candidate, or "" if this word has none.</summary>
-    public static string ShortFor(CedictEntry entry) =>
-        entry.Simplified.Length > 0 && Rules.Value.TryGetValue(entry.Simplified, out var rule) ? rule.Short : string.Empty;
+    public static string ShortFor(CedictEntry entry)
+    {
+        if (entry.Simplified.Length == 0) return string.Empty;
+        if (Rules.Value.TryGetValue(entry.Simplified, out var rule)) return rule.Short;
+        return AiAnswers.TryGetValue(entry.Simplified, out var ai) ? ai.Short : string.Empty;
+    }
 
     /// <summary>[sorted] with the chosen meaning moved to the front.</summary>
     public static IReadOnlyList<string> Order(CedictEntry entry, IReadOnlyList<string> sorted)
     {
-        if (entry.Simplified.Length == 0 || !Rules.Value.TryGetValue(entry.Simplified, out var rule) || rule.First.Length == 0)
+        if (entry.Simplified.Length == 0)
             return sorted;
-        var index = IndexOfFirst(sorted, rule.First);
+        string first;
+        if (Rules.Value.TryGetValue(entry.Simplified, out var rule)) first = rule.First;
+        else if (AiAnswers.TryGetValue(entry.Simplified, out var ai)) first = ai.BestSense;
+        else return sorted;
+        if (first.Length == 0)
+            return sorted;
+        var index = IndexOfFirst(sorted, first);
         if (index <= 0)
             return sorted;
         var result = sorted.ToList();
@@ -50,6 +63,11 @@ public static class CommonGlosses
 
     private static int IndexOfFirst(IReadOnlyList<string> glosses, string text)
     {
+        static string Plain(string s) => string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var plain = Plain(text);
+        for (var i = 0; i < glosses.Count; i++)
+            if (Plain(glosses[i]).Equals(plain, StringComparison.OrdinalIgnoreCase))
+                return i;
         for (var i = 0; i < glosses.Count; i++)
             if (glosses[i].Contains(text, StringComparison.OrdinalIgnoreCase))
                 return i;

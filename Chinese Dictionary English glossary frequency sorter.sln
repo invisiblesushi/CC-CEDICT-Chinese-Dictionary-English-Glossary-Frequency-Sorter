@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chinese Dictionary English 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Example Sentences", "Example Sentences\Example Sentences.csproj", "{B63DE139-522A-4DF7-865F-2B4DD996620A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AI Glosses", "AI Glosses\AI Glosses.csproj", "{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +20,9 @@ Global
 		{B63DE139-522A-4DF7-865F-2B4DD996620A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B63DE139-522A-4DF7-865F-2B4DD996620A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B63DE139-522A-4DF7-865F-2B4DD996620A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A6C77535-D17A-42D8-A14B-C2A6E9380CEA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
