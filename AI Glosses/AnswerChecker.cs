@@ -94,8 +94,13 @@ public static partial class AnswerChecker
         if (Chinese().IsMatch(shortMeaning)) return "short meaning has Chinese";
         if (DictionaryNote().IsMatch(shortMeaning)) return "short meaning is a dictionary note";
         if (shortMeaning.Count(c => c == '(') != shortMeaning.Count(c => c == ')')) return "short meaning has unbalanced brackets";
-        var words = Regex.Replace(shortMeaning, @"\([^)]*\)", "x").Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-        if (words > 3) return $"short meaning has {words} words";
+        // "to", "a", "an" and "the" don't count: verbs must start with "to" ("to open a business" is 2 words).
+        var words = Regex.Replace(shortMeaning, @"\([^)]*\)", "x")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Count(w => w.ToLowerInvariant() is not ("to" or "a" or "an" or "the"));
+        // Four-character words (mostly idioms, 改革开放) may use 4: their meaning rarely fits in 3.
+        var maxWords = word.Simplified.EnumerateRunes().Count() == 4 ? 4 : 3;
+        if (words > maxWords) return $"short meaning has {words} words";
         return null;
     }
 }

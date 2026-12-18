@@ -7,22 +7,40 @@ namespace AI_Glosses;
 /// <summary>
 /// Talks to the local model server, one chat request per batch of words: Ollama (https://ollama.com, /api/chat), or
 /// an OpenAI-compatible server such as AMD Lemonade (https://lemonade-server.ai, /chat/completions), which runs
-/// models on the Ryzen AI NPU.
+/// models on the Ryzen AI NPU, or a RunPod Serverless vLLM endpoint in the cloud
+/// (https://api.runpod.ai/v2/ENDPOINT_ID/openai/v1, with the API key from an environment variable).
 /// </summary>
-public sealed class OllamaClient(OllamaSettings settings) : IDisposable
+public sealed class OllamaClient : IDisposable
 {
-    private readonly HttpClient _http = new()
+    private readonly OllamaSettings settings;
+    private readonly HttpClient _http;
+    private readonly bool _openAi;
+
+    public OllamaClient(OllamaSettings settings)
     {
-        BaseAddress = new Uri(settings.Url.TrimEnd('/') + "/"),
-        Timeout = TimeSpan.FromMinutes(settings.TimeoutMinutes),
-    };
+        this.settings = settings;
+        _openAi = settings.Provider.ToLowerInvariant() is "openai" or "lemonade" or "runpod";
+        _http = new HttpClient
+        {
+            BaseAddress = new Uri(settings.Url.TrimEnd('/') + "/"),
+            Timeout = TimeSpan.FromMinutes(settings.TimeoutMinutes),
+        };
+        // The key is read from the environment, never from appsettings.json, so it can't end up in git.
+        var key = string.IsNullOrEmpty(settings.ApiKeyVariable) ? null : Environment.GetEnvironmentVariable(settings.ApiKeyVariable);
+        if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Authorization = new("Bearer", key);
+    }
+
+    /// <summary>True if the API key environment variable is needed but missing.</summary>
+    public bool MissingApiKey => settings.Provider.Equals("runpod", StringComparison.OrdinalIgnoreCase)
+                                 && _http.DefaultRequestHeaders.Authorization is null;
 
     public const string SystemPrompt = """
         You help build the dictionary of a keyboard for learners of Mandarin Chinese.
         For each word you get its pinyin and its English meanings from the CC-CEDICT dictionary, numbered from 1.
         For each word, answer:
         - "best": the number of the meaning a learner most likely means when typing this word in everyday modern Mandarin.
-        - "short": 1 to 3 English words for that meaning, shown under the word on the keyboard. Take it from the chosen
+        - "short": 1 to 3 English words for that meaning, shown under the word on the keyboard ("to", "a", "an" and
+          "the" don't count, so "to open a business" is fine). Four-character words (idioms) may use 4 words. Take it from the chosen
           meaning; never add a meaning that is not in the list. For grammar words, describe what they do in brackets,
           e.g. "(completed action)" or "(question particle)".
         The meanings are NOT sorted by how common they are, so don't just take number 1. Never choose a meaning that is
@@ -46,18 +64,29 @@ public sealed class OllamaClient(OllamaSettings settings) : IDisposable
         var messages = new JsonArray(
             new JsonObject { ["role"] = "system", ["content"] = SystemPrompt },
             new JsonObject { ["role"] = "user", ["content"] = new JsonObject { ["words"] = batch }.ToJsonString(Unescaped) });
-        var openAi = settings.Provider.Equals("openai", StringComparison.OrdinalIgnoreCase)
-                     || settings.Provider.Equals("lemonade", StringComparison.OrdinalIgnoreCase);
+        var openAi = _openAi;
         var request = openAi
             ? new JsonObject { ["model"] = settings.Model, ["stream"] = false, ["temperature"] = 0, ["messages"] = messages }
             : new JsonObject
             {
                 ["model"] = settings.Model, ["stream"] = false, ["format"] = "json",
-                ["options"] = new JsonObject { ["temperature"] = 0 }, ["messages"] = messages,
+                // An explicit context size: Ollama's default can be as small as 4096 tokens, and a batch that doesn't
+                // fit loses the start of the conversation, i.e. the instructions (then answers get long and are rejected).
+                ["options"] = new JsonObject { ["temperature"] = 0, ["num_ctx"] = settings.ContextLength }, ["messages"] = messages,
             };
+        if (settings.Provider.Equals("runpod", StringComparison.OrdinalIgnoreCase))
+        {
+            request["response_format"] = new JsonObject { ["type"] = "json_object" };
+        }
         using var content = new StringContent(request.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
         using var response = await _http.PostAsync(openAi ? "chat/completions" : "api/chat", content, cancel);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            // Show the server's own error text (e.g. Ollama's reason for a 500), not just the code.
+            var error = (await response.Content.ReadAsStringAsync(cancel)).Trim();
+            if (error.Length > 300) error = error[..300] + "…";
+            throw new HttpRequestException($"{(int)response.StatusCode} {response.ReasonPhrase}: {error}", null, response.StatusCode);
+        }
         var body = await response.Content.ReadFromJsonAsync<JsonObject>(cancel);
         var reply = openAi
             ? body?["choices"]?[0]?["message"]?["content"]?.GetValue<string>()

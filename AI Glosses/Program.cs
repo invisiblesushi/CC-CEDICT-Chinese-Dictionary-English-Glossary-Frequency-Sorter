@@ -48,70 +48,166 @@ if (!reviewOnly)
     }
     if (forgotten > 0) Console.WriteLine($"{forgotten} saved answers fail the current checks; asking again.");
     var todo = words.Where(w => !cache.Has(w)).ToList();
-    Console.WriteLine($"{words.Count} most common words; {words.Count - todo.Count} already answered; asking {ollama.Model} about {todo.Count}.");
-    using var client = new OllamaClient(ollama);
+    // One or more model servers (e.g. this laptop's GPU and a RunPod endpoint) work through one shared queue:
+    // each takes the next batch when it's free, so a faster server simply does more.
+    var serverSettings = configuration.GetSection("Servers").Get<List<OllamaSettings>>() is { Count: > 0 } listed
+        ? listed
+        : [ollama];
+    Console.WriteLine($"{words.Count} most common words; {words.Count - todo.Count} already answered; asking about {todo.Count} " +
+                      $"on {string.Join(" and ", serverSettings.Select(Name))}.");
     using var cancel = new CancellationTokenSource();
-    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); Console.WriteLine("Stopping after this batch…"); };
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); Console.WriteLine("Stopping after the batches being asked…"); };
 
-    // Ollama started by this program, with the GPU settings; restarted when it stops answering.
-    var manage = ollama.ManageServer && ollama.Provider.Equals("ollama", StringComparison.OrdinalIgnoreCase);
-    using var server = manage
-        ? new OllamaServer(ollama, Path.Combine(Path.GetDirectoryName(RepositoryPaths.Resolve(paths.Cache))!, "ollama.log"))
-        : null;
-    if (server is not null && !await server.StartAsync(cancel.Token))
-    {
-        Console.Error.WriteLine($"Couldn't start Ollama ({ollama.OllamaPath} serve). Is it installed? Set Ollama:OllamaPath " +
-                                "in appsettings.json if it isn't on the PATH, or ManageServer to false to start it yourself.");
-        return 1;
-    }
-    var gpuChecked = false;
-
+    var queue = new System.Collections.Concurrent.ConcurrentQueue<Word[]>(todo.Chunk(Math.Max(1, ollama.BatchSize)));
     int done = 0, failed = 0;
     var started = DateTime.UtcNow;
-    foreach (var batch in todo.Chunk(Math.Max(1, ollama.BatchSize)))
+    var saving = new object();
+    var logDir = Path.GetDirectoryName(RepositoryPaths.Resolve(paths.Cache))!;
+    var disposables = new List<IDisposable>();
+    var workers = new List<Task>();
+    var serverWork = new List<(Func<Task> Work, int Parallel)>();
+    foreach (var settings in serverSettings)
     {
-        if (cancel.IsCancellationRequested) break;
-        string? reply = null;
-        for (var attempt = 0; reply is null; attempt++)
+        var name = Name(settings);
+        var client = new OllamaClient(settings);
+        disposables.Add(client);
+        if (client.MissingApiKey)
         {
-            try
+            Console.Error.WriteLine($"[{name}] needs an API key: set the environment variable {settings.ApiKeyVariable} " +
+                                    "(RunPod → Settings → API Keys). Skipping it.");
+            continue;
+        }
+        // Ollama started by this program, with the GPU settings; restarted when it stops answering.
+        OllamaServer? server = null;
+        if (settings.ManageServer && settings.Provider.Equals("ollama", StringComparison.OrdinalIgnoreCase))
+        {
+            server = new OllamaServer(settings, Path.Combine(logDir, "ollama.log"));
+            disposables.Add(server);
+            if (!await server.StartAsync(cancel.Token))
             {
-                reply = await client.AskAsync(batch, cancel.Token);
+                Console.Error.WriteLine($"[{name}] couldn't start Ollama ({settings.OllamaPath} serve). Is it installed? Set " +
+                                        "OllamaPath if it isn't on the PATH, or ManageServer to false to start it yourself. Skipping it.");
+                continue;
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        }
+        var restarting = new SemaphoreSlim(1, 1);
+        var gpuChecked = server is null;
+        serverWork.Add((async () =>
             {
-                if (cancel.IsCancellationRequested) break;
-                if (server is not null && attempt < ollama.MaxRestarts)
+                while (!cancel.IsCancellationRequested && queue.TryDequeue(out var batch))
                 {
-                    Console.WriteLine($"  Ollama didn't answer ({e.Message}); restarting it ({attempt + 1} of {ollama.MaxRestarts}).");
-                    if (await server.RestartAsync(cancel.Token)) continue;
+                    string? reply = null;
+                    for (var attempt = 0; reply is null && !cancel.IsCancellationRequested; attempt++)
+                    {
+                        try
+                        {
+                            reply = await client.AskAsync(batch, cancel.Token);
+                        }
+                        catch (HttpRequestException e) when (e.StatusCode is not null && attempt >= ServerErrorTries - 1)
+                        {
+                            // The server answers, but fails on this batch every time (a 500 etc.): waiting won't help.
+                            // Split the batch so the other words still get answered; a single word is rejected.
+                            if (batch.Length > 1)
+                            {
+                                Console.WriteLine($"  [{name}] server error on a batch of {batch.Length} ({e.Message}); splitting it.");
+                                queue.Enqueue(batch[..(batch.Length / 2)]);
+                                queue.Enqueue(batch[(batch.Length / 2)..]);
+                            }
+                            else
+                            {
+                                Console.WriteLine($"    rejected {batch[0].Simplified}: server error ({e.Message})");
+                                lock (saving)
+                                {
+                                    cache.Save([], [(batch[0].Simplified, $"server error: {e.Message}")], settings.Model);
+                                    failed++;
+                                }
+                            }
+                            break;
+                        }
+                        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+                        {
+                            if (cancel.IsCancellationRequested) break;
+                            if (attempt >= settings.MaxRestarts)
+                            {
+                                // Give up on this server; the batch goes back for the others.
+                                Console.Error.WriteLine($"[{name}] did not answer ({e.Message}); stopping this server. " +
+                                                        "Is it running, and is the model name right?");
+                                queue.Enqueue(batch);
+                                return;
+                            }
+                            if (server is not null)
+                            {
+                                Console.WriteLine($"  [{name}] didn't answer ({e.Message}); restarting Ollama ({attempt + 1}).");
+                                await restarting.WaitAsync(CancellationToken.None);
+                                try { await server.RestartAsync(cancel.Token); }
+                                finally { restarting.Release(); }
+                            }
+                            else
+                            {
+                                // A cloud server: often a cold start or a busy worker. Wait and ask again.
+                                Console.WriteLine($"  [{name}] no answer ({e.Message}); asking again in 30 s ({attempt + 1}).");
+                                await Task.Delay(TimeSpan.FromSeconds(30), cancel.Token).ContinueWith(_ => { });
+                            }
+                        }
+                    }
+                    if (reply is null)
+                    {
+                        if (!cancel.IsCancellationRequested) continue; // split or rejected after server errors
+                        queue.Enqueue(batch); // stopped with Ctrl+C: not answered, asked next run
+                        return;
+                    }
+                    var (good, bad) = AnswerChecker.Check(batch, reply);
+                    lock (saving)
+                    {
+                        cache.Save(good, bad, settings.Model);
+                        done += good.Count;
+                        failed += bad.Count;
+                        var perWord = (DateTime.UtcNow - started).TotalSeconds / Math.Max(1, done + failed);
+                        Console.WriteLine($"  [{name}] {done + failed}/{todo.Count} asked, {failed} rejected  (~{perWord:0.00} s/word, " +
+                                          $"{TimeSpan.FromSeconds(perWord * (todo.Count - done - failed)):hh\\:mm\\:ss} left)");
+                        foreach (var (word, reason) in bad.Take(3)) Console.WriteLine($"    rejected {word}: {reason}");
+                    }
+                    if (!gpuChecked && server is not null)
+                    {
+                        gpuChecked = true;
+                        var onGpu = await server.ModelOnGpuAsync();
+                        Console.WriteLine(onGpu switch
+                        {
+                            true => $"  [{name}] the model runs on the GPU.",
+                            false => $"  [{name}] warning: the model runs on the CPU only (slow). Check ServerEnvironment and data/ai/ollama.log.",
+                            null => $"  [{name}] (couldn't tell whether the model runs on the GPU.)",
+                        });
+                    }
                 }
-                Console.Error.WriteLine($"The model server at {ollama.Url} did not answer ({e.Message}). Is it running with {ollama.Model} " +
-                                        "downloaded? (Ollama: ollama serve, ollama pull. Lemonade: lemonade status, lemonade pull.)");
-                return 1;
-            }
-        }
-        if (reply is null) break;
-        if (server is not null && !gpuChecked)
+            }, Math.Max(1, settings.Parallel)));
+    }
+    if (serverWork.Count == 0)
+    {
+        Console.Error.WriteLine("No model server could be used; nothing was asked.");
+        return 1;
+    }
+    // Rounds: rejected words are asked again (answers vary), until a round gets no new answers or Rounds is
+    // reached. Some words (long idioms) will always be rejected; they keep CC-CEDICT's order.
+    for (var round = 1; round <= Math.Max(1, ollama.Rounds); round++)
+    {
+        if (round > 1)
         {
-            // After the first answer the model is loaded: say where it runs.
-            gpuChecked = true;
-            var onGpu = await server.ModelOnGpuAsync();
-            Console.WriteLine(onGpu switch
-            {
-                true => "  The model runs on the GPU.",
-                false => "  Warning: the model runs on the CPU only (slow). Check ServerEnvironment and data/ai/ollama.log.",
-                null => "  (Couldn't tell whether the model runs on the GPU.)",
-            });
+            todo = words.Where(w => !cache.Has(w)).ToList();
+            if (todo.Count == 0) break;
+            Console.WriteLine($"Round {round}: asking again about {todo.Count} rejected words.");
+            queue = new System.Collections.Concurrent.ConcurrentQueue<Word[]>(todo.Chunk(Math.Max(1, ollama.BatchSize)));
+            done = failed = 0;
+            started = DateTime.UtcNow;
         }
-        var (good, bad) = AnswerChecker.Check(batch, reply);
-        cache.Save(good, bad, ollama.Model);
-        done += good.Count;
-        failed += bad.Count;
-        var perWord = (DateTime.UtcNow - started).TotalSeconds / Math.Max(1, done + failed);
-        Console.WriteLine($"  {done + failed}/{todo.Count} asked, {failed} rejected  (~{perWord:0.0} s/word, " +
-                          $"{TimeSpan.FromSeconds(perWord * (todo.Count - done - failed)):hh\\:mm\\:ss} left)");
-        foreach (var (word, reason) in bad.Take(3)) Console.WriteLine($"    rejected {word}: {reason}");
+        workers = serverWork.SelectMany(s => Enumerable.Range(0, s.Parallel).Select(_ => Task.Run(s.Work))).ToList();
+        await Task.WhenAll(workers);
+        Console.WriteLine($"Round {round}: answered {done}, rejected {failed}.");
+        if (cancel.IsCancellationRequested || !queue.IsEmpty || done == 0) break;
+    }
+    foreach (var d in disposables) d.Dispose();
+    if (!queue.IsEmpty && !cancel.IsCancellationRequested)
+    {
+        Console.Error.WriteLine($"{queue.Count} batches weren't answered (every server stopped). Run again to continue.");
     }
     Console.WriteLine($"Answered {done}, rejected {failed} (rejected words keep the normal order; run again to retry them).");
 }
@@ -147,4 +243,15 @@ static Dictionary<string, string> ReadHandPicked(string path)
         if (fields.Length >= 2) picked.TryAdd(fields[0], fields[1]);
     }
     return picked;
+}
+
+// A server's name in the output: its Name setting, else "local GPU" or the provider.
+static string Name(OllamaSettings settings) =>
+    !string.IsNullOrEmpty(settings.Name) ? settings.Name
+    : settings.Provider.Equals("ollama", StringComparison.OrdinalIgnoreCase) ? "local GPU" : settings.Provider;
+
+partial class Program
+{
+    /// <summary>Tries for a batch that gets a server error (500 etc.) before it's split.</summary>
+    private const int ServerErrorTries = 2;
 }
